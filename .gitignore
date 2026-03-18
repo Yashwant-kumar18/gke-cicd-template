@@ -1,0 +1,71 @@
+# ── Helm ──────────────────────────────────────────────────────────────────────
+charts/
+*.tgz
+.helm/
+helm/charts/
+helm/Chart.lock
+
+# ── Kubernetes / kubectl ──────────────────────────────────────────────────────
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+.kube/
+
+# ── Google Cloud ──────────────────────────────────────────────────────────────
+# Service account key files — NEVER commit these
+*.json
+!helm/**/*.json
+gcloud-service-key.json
+service-account.json
+credentials.json
+application_default_credentials.json
+
+# ── Terraform (if used alongside) ────────────────────────────────────────────
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# ── Environment files ─────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.env
+
+# ── Secrets / certificates ────────────────────────────────────────────────────
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+vault-token
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+.dockerignore.local
+
+# ── OS and editors ────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ── Local dev overrides ───────────────────────────────────────────────────────
+values.local.yaml
+values.override.yaml
+local/
+tmp/

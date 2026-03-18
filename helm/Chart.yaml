@@ -1,0 +1,35 @@
+apiVersion: v2
+name: microservice
+description: >
+  A generic, reusable Helm chart for deploying containerised microservices to
+  GKE. Supports Deployments, Services, Ingress, HPA, and PodDisruptionBudgets
+  out of the box.
+
+# Chart type: application (not library)
+type: application
+
+# Chart version — bump on every chart change (SemVer)
+version: 1.3.0
+
+# Default application version — overridden at deploy time via --set image.tag
+appVersion: "1.0.0"
+
+keywords:
+  - microservice
+  - gke
+  - kubernetes
+  - helm
+
+home: https://github.com/your-org/gke-cicd-template
+
+sources:
+  - https://github.com/your-org/gke-cicd-template
+
+maintainers:
+  - name: Platform Engineering
+    email: platform@example.com
+
+annotations:
+  # Artifact Hub / internal registry annotations
+  category: Infrastructure
+  licenses: MIT

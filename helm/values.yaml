@@ -1,0 +1,168 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Default Helm values for the microservice chart.
+# Override per-environment using --set or separate values files:
+#   helm upgrade --install my-service ./helm -f values.staging.yaml
+# ──────────────────────────────────────────────────────────────────────────────
+
+# ── Replica count ─────────────────────────────────────────────────────────────
+# Base replica count; HPA will take over once enabled.
+replicaCount: 2
+
+# ── Container image ───────────────────────────────────────────────────────────
+image:
+  repository: gcr.io/my-gcp-project/my-service
+  # tag is injected at deploy time via --set image.tag=<git-sha>
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# ── Service account ───────────────────────────────────────────────────────────
+serviceAccount:
+  create: true
+  automount: true
+  annotations: {}
+  # Annotate with GCP service account for Workload Identity:
+  # iam.gke.io/gcp-service-account: my-service@my-project.iam.gserviceaccount.com
+  name: ""
+
+# ── Pod-level settings ────────────────────────────────────────────────────────
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8080"
+  prometheus.io/path: "/metrics"
+
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 2000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# ── Application container ─────────────────────────────────────────────────────
+containerPort: 8080
+
+# Liveness probe — restarts the container if it fails
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  initialDelaySeconds: 15
+  periodSeconds: 20
+  failureThreshold: 3
+
+# Readiness probe — removes pod from Service endpoints while failing
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  failureThreshold: 3
+
+# ── Resource requests and limits ──────────────────────────────────────────────
+resources:
+  requests:
+    cpu: "250m"
+    memory: "256Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+
+# ── Kubernetes Service ────────────────────────────────────────────────────────
+service:
+  type: ClusterIP   # ClusterIP | NodePort | LoadBalancer
+  port: 80
+  targetPort: 8080
+  annotations: {}
+
+# ── Ingress ───────────────────────────────────────────────────────────────────
+ingress:
+  enabled: true
+  className: "nginx"
+  host: "my-service.example.com"
+  path: "/"
+  pathType: Prefix
+  tls:
+    enabled: true
+    secretName: "my-service-tls"
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+
+# ── Horizontal Pod Autoscaler ─────────────────────────────────────────────────
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# ── Pod Disruption Budget ─────────────────────────────────────────────────────
+pdb:
+  enabled: true
+  minAvailable: 1   # or use maxUnavailable
+
+# ── Rolling update strategy ───────────────────────────────────────────────────
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
+# ── Environment variables injected into the container ─────────────────────────
+env:
+  - name: APP_ENV
+    value: "production"
+  - name: LOG_LEVEL
+    value: "info"
+  - name: PORT
+    value: "8080"
+
+# Environment variables sourced from Secrets or ConfigMaps
+envFrom: []
+# - secretRef:
+#     name: my-service-secrets
+# - configMapRef:
+#     name: my-service-config
+
+# ── Volume mounts (e.g. for tmp, secrets) ────────────────────────────────────
+volumes: []
+volumeMounts: []
+# Example for read-only root filesystem:
+# volumes:
+#   - name: tmp-dir
+#     emptyDir: {}
+# volumeMounts:
+#   - name: tmp-dir
+#     mountPath: /tmp
+
+# ── Topology and scheduling ───────────────────────────────────────────────────
+nodeSelector: {}
+
+tolerations: []
+
+# Spread pods across nodes and zones for HA
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: DoNotSchedule
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: microservice
+
+affinity: {}
+
+# ── Name overrides ────────────────────────────────────────────────────────────
+nameOverride: ""
+fullnameOverride: ""
